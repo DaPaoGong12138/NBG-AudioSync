@@ -18,6 +18,7 @@ import (
 	"audiolink/internal/config"
 	"audiolink/internal/logging"
 	"audiolink/internal/tools"
+	"audiolink/internal/tray"
 	"audiolink/internal/winutil"
 )
 
@@ -87,6 +88,37 @@ func main() {
 	srv := &http.Server{Handler: a.Handler()}
 
 	go a.Run()
+
+	tr, trayErr := tray.New(tray.Options{
+		Tooltip: "倪爆根音频同步 · 运行中",
+		Open:    func() { winutil.OpenBrowser(url) },
+		StopAll: func() { a.StopAllSync() },
+		Quit:    func() { a.Quit() },
+	})
+	if trayErr != nil {
+		log.Warnf("系统托盘创建失败: %v", trayErr)
+	} else {
+		log.Infof("系统托盘已创建")
+	}
+	if tr != nil {
+		go func() {
+			t := time.NewTicker(5 * time.Second)
+			defer t.Stop()
+			for {
+				select {
+				case <-a.Done():
+					return
+				case <-t.C:
+					if n := a.SyncingCount(); n > 0 {
+						tr.SetTooltip(fmt.Sprintf("倪爆根音频同步 · 同步中 %d 台", n))
+					} else {
+						tr.SetTooltip("倪爆根音频同步 · 运行中")
+					}
+				}
+			}
+		}()
+	}
+
 	go func() {
 		if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
 			log.Errorf("HTTP 服务退出: %v", err)
@@ -108,6 +140,9 @@ func main() {
 	}()
 
 	<-a.Done()
+	if tr != nil {
+		tr.Stop()
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(ctx)

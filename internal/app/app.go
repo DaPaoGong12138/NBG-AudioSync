@@ -700,6 +700,33 @@ func firstNonEmpty(vals ...string) string {
 	return ""
 }
 
+func (a *App) SyncingCount() int {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	n := 0
+	for _, d := range a.devices {
+		if d.DesiredSync && d.Status == "online" {
+			n++
+		}
+	}
+	return n
+}
+
+func (a *App) StopAllSync() {
+	a.mu.Lock()
+	for i := range a.cfg.Devices {
+		a.cfg.Devices[i].DesiredSync = false
+	}
+	for _, d := range a.devices {
+		d.DesiredSync = false
+		d.SyncState = "stopped"
+	}
+	a.saveConfigLocked()
+	a.mu.Unlock()
+	a.streams.StopAll()
+	a.log.Infof("已停止全部同步（守护进程继续运行）")
+}
+
 func (a *App) memoryBytes() uint64 {
 	return winutil.WorkingSetBytes(os.Getpid())
 }
