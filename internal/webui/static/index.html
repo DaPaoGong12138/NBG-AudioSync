@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>倪爆根音频同步</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">◉</div>
+      <div>
+        <h1>倪爆根音频同步</h1>
+        <p class="sub">AudioLink · 无线调试 · 多设备 · 低占用</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <label class="output-picker">
+        <span>电脑输出</span>
+        <select id="outputSelect" disabled></select>
+      </label>
+      <button id="refreshBtn" class="btn ghost" type="button">刷新</button>
+      <button id="pairBtn" class="btn primary" type="button">配对设备</button>
+      <button id="logsBtn" class="btn ghost" type="button">日志</button>
+      <button id="quitBtn" class="btn danger" type="button">退出</button>
+    </div>
+  </header>
+
+  <section class="statusline">
+    <span id="engineStatus" class="pill">连接中…</span>
+    <span id="memStatus" class="muted"></span>
+    <span id="scanStatus" class="muted"></span>
+  </section>
+
+  <div id="banner" class="banner hidden"></div>
+
+  <main id="devices" class="grid">
+    <div class="empty">正在扫描同一局域网内开启无线调试的设备…</div>
+  </main>
+
+  <footer class="foot">
+    关闭此页面不会停止后台音频同步。双击桌面「音频同步控制台」重新打开。
+  </footer>
+
+  <div id="pairModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2>配对 Android 设备</h2>
+      <ol class="steps">
+        <li>设备与电脑连接同一个 Wi-Fi。</li>
+        <li>打开 <b>设置 → 开发者选项 → 无线调试</b>。</li>
+        <li>点击 <b>使用配对码配对设备</b>，保持弹窗打开。</li>
+      </ol>
+      <div id="pairEndpoints" class="pair-endpoints"></div>
+      <label class="field">
+        <span>6 位配对码</span>
+        <input id="pairCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+      </label>
+      <label class="field">
+        <span>设备别名（可选）</span>
+        <input id="pairLabel" maxlength="40" placeholder="例如：我的手机">
+      </label>
+      <div id="pairMsg" class="pair-msg"></div>
+      <div class="modal-actions">
+        <button id="pairCancel" class="btn ghost" type="button">取消</button>
+        <button id="pairSubmit" class="btn primary" type="button">开始配对</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="logsPanel" class="drawer hidden" role="dialog" aria-modal="true">
+    <div class="drawer-head">
+      <h2>运行日志</h2>
+      <div>
+        <button id="logsRefresh" class="btn ghost" type="button">刷新</button>
+        <button id="logsClose" class="btn ghost" type="button">关闭</button>
+      </div>
+    </div>
+    <pre id="logsBody"></pre>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

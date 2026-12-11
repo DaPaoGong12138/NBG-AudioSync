@@ -1,0 +1,11 @@
+data/
+dist/
+release/
+runtime/
+config.json
+*.log
+*.exe
+__pycache__/
+*.pyc
+.venv/
+venv/
