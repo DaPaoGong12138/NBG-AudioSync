@@ -89,16 +89,20 @@ func main() {
 
 	go a.Run()
 
+	iconPath := filepath.Join(dataDir, "nbg-audio.ico")
 	tr, trayErr := tray.New(tray.Options{
-		Tooltip: "倪爆根音频同步 · 运行中",
-		Open:    func() { winutil.OpenBrowser(url) },
-		StopAll: func() { a.StopAllSync() },
-		Quit:    func() { a.Quit() },
+		Tooltip:  "倪爆根音频同步 · 运行中",
+		IconPath: iconPath,
+		Open:     func() { winutil.OpenBrowser(url) },
+		StopAll:  func() { a.StopAllSync() },
+		Quit:     func() { a.Quit() },
 	})
 	if trayErr != nil {
 		log.Warnf("系统托盘创建失败: %v", trayErr)
+	} else if _, err := os.Stat(iconPath); err == nil {
+		log.Infof("系统托盘已创建（自定义图标）")
 	} else {
-		log.Infof("系统托盘已创建")
+		log.Warnf("系统托盘已创建，但自定义图标不存在: %s", iconPath)
 	}
 	if tr != nil {
 		go func() {

@@ -48,6 +48,12 @@ for ($i = 0; $i -lt 20; $i++) {
 if (-not $copied) { throw "Failed to replace AudioLink.exe (file still in use)" }
 Copy-Item $helper (Join-Path $dest 'runtime\audiorouter_helper.py') -Force
 
+$icon = Join-Path $src 'assets\nbg-audio.ico'
+if (-not (Test-Path $icon)) { $icon = Join-Path $here 'nbg-audio.ico' }
+if (Test-Path $icon) {
+    Copy-Item $icon (Join-Path $dest 'nbg-audio.ico') -Force
+}
+
 if (-not (Get-Command adb -ErrorAction SilentlyContinue)) {
     Write-Warning "adb was not found in PATH. Install it first, e.g.: scoop install android-clt"
 }
@@ -79,7 +85,12 @@ $lnkPath = Join-Path ([Environment]::GetFolderPath('Desktop')) ($name + '.lnk')
 $lnk = $ws.CreateShortcut($lnkPath)
 $lnk.TargetPath = Join-Path $dest 'AudioLink.exe'
 $lnk.WorkingDirectory = $dest
-$lnk.IconLocation = (Join-Path $dest 'AudioLink.exe') + ',0'
+$installedIcon = Join-Path $dest 'nbg-audio.ico'
+if (Test-Path $installedIcon) {
+    $lnk.IconLocation = $installedIcon + ',0'
+} else {
+    $lnk.IconLocation = (Join-Path $dest 'AudioLink.exe') + ',0'
+}
 $lnk.Description = 'AudioLink Android wireless audio console'
 $lnk.Save()
 

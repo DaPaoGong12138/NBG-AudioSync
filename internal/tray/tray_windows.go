@@ -42,6 +42,9 @@ const (
 	idiApplication = 32512
 	idiInformation = 32516
 
+	imageIcon    = 1
+	lrLoadFromFile = 0x00000010
+
 	gwlpUserData = uintptr(0xFFFFFFFFFFFFFFEB) // -21 on x64
 )
 
@@ -59,6 +62,7 @@ var (
 	procDispatchMessageW   = user32.NewProc("DispatchMessageW")
 	procPostQuitMessage    = user32.NewProc("PostQuitMessage")
 	procLoadIconW          = user32.NewProc("LoadIconW")
+	procLoadImageW         = user32.NewProc("LoadImageW")
 	procGetCursorPos       = user32.NewProc("GetCursorPos")
 	procSetForegroundWindow = user32.NewProc("SetForegroundWindow")
 	procCreatePopupMenu    = user32.NewProc("CreatePopupMenu")
@@ -122,10 +126,11 @@ type notifyIconData struct {
 }
 
 type Options struct {
-	Tooltip string
-	Open    func()
-	StopAll func()
-	Quit    func()
+	Tooltip  string
+	IconPath string
+	Open     func()
+	StopAll  func()
+	Quit     func()
 }
 
 type Tray struct {
@@ -181,12 +186,7 @@ func (t *Tray) run(ready chan<- error) {
 	t.hwnd = syscall.Handle(hwnd)
 	procSetWindowLongPtrW.Call(hwnd, gwlpUserData, uintptr(unsafe.Pointer(t)))
 
-	icon, _, _ := procLoadIconW.Call(0, uintptr(idiApplication))
-	t.icon = syscall.Handle(icon)
-	if t.icon == 0 {
-		icon, _, _ = procLoadIconW.Call(0, uintptr(idiInformation))
-		t.icon = syscall.Handle(icon)
-	}
+	t.icon = loadIcon(t.opts.IconPath)
 
 	nid := notifyIconData{
 		HWnd:             t.hwnd,
@@ -218,6 +218,22 @@ func (t *Tray) run(ready chan<- error) {
 	}
 	procShellNotifyIconW.Call(nimDelete, uintptr(unsafe.Pointer(&t.nid)))
 	close(t.done)
+}
+
+func loadIcon(path string) syscall.Handle {
+	if path != "" {
+		if p, err := syscall.UTF16PtrFromString(path); err == nil {
+			if h, _, _ := procLoadImageW.Call(0, uintptr(unsafe.Pointer(p)),
+				imageIcon, 32, 32, lrLoadFromFile); h != 0 {
+				return syscall.Handle(h)
+			}
+		}
+	}
+	if h, _, _ := procLoadIconW.Call(0, uintptr(idiApplication)); h != 0 {
+		return syscall.Handle(h)
+	}
+	h, _, _ := procLoadIconW.Call(0, uintptr(idiInformation))
+	return syscall.Handle(h)
 }
 
 func copyTip(n *notifyIconData, tip string) {
