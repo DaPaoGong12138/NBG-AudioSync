@@ -67,6 +67,7 @@ scoop install android-clt scrcpy
 ```
 
 - 两个 lane 都输出到 Windows 默认设备，由 Windows 混音；所以游戏声和语音声能同时进耳机。
+- 两个 lane 使用 `--no-window` 静默运行，不会为每台设备弹出 scrcpy 显示窗口。
 - 选择非默认输出时，按 scrcpy 进程 PID 做 per-app 路由，不改变系统默认设备，不影响游戏音量。
 - UI 只监听 `127.0.0.1`，配对码不会写入日志或配置。
 

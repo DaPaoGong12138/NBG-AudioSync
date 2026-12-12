@@ -134,6 +134,7 @@ func (m *Manager) startLane(s *deviceStream, kind string) {
 	args := []string{
 		"-s", s.serial,
 		"--no-video",
+		"--no-window",
 		"--audio-source=" + source,
 		fmt.Sprintf("--audio-buffer=%d", m.opts.AudioBufferMs),
 	}
