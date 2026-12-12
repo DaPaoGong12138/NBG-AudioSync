@@ -14,7 +14,7 @@ import (
 	"audiolink/internal/webui"
 )
 
-const Version = "0.2.2"
+const Version = "0.2.4"
 
 func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()

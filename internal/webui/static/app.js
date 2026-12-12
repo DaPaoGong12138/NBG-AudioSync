@@ -232,14 +232,7 @@ function renderDevices() {
         </div>
         <div class="chips">${chips}</div>
         ${warnings}
-        <div class="row between">
-          <div class="scope">
-            <span>音频范围</span>
-            <select disabled title="单应用采集需要额外的 Android MediaProjection 助手，且 YY 通话音频仍无法被抓取">
-              <option>全部声音（推荐）</option>
-              <option>单应用（暂不支持）</option>
-            </select>
-          </div>
+        <div class="row volume-row">
           <div class="volume">
             <button class="icon-btn" data-action="mute" data-id="${esc(d.id)}" title="${canAdjust ? "静音同步声音" : volTitle}" ${canAdjust ? "" : "disabled"}>${d.muted ? "🔇" : "🔊"}</button>
             <input type="range" min="0" max="100" step="1" value="${Number(d.volume ?? 100)}"

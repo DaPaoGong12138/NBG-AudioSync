@@ -69,9 +69,11 @@ type App struct {
 	scanTrigger chan struct{}
 	quit        chan struct{}
 	quitOnce    sync.Once
-	audioWarn   string
+	audioWarn     string
 	pendingLabels map[string]string
 	lastSave      time.Time
+	emptyScans    int
+	adbRecovered  bool
 }
 
 func New(cfgPath, dataDir string, cfg *config.Config, log *logging.Logger, paths *tools.Paths) *App {
@@ -189,7 +191,24 @@ func (a *App) scanLoop() {
 			a.saveConfigLocked()
 			a.lastSave = time.Now()
 		}
+		needRecover := a.emptyScans >= 3 && !a.adbRecovered && len(a.cfg.Devices) > 0
+		if needRecover {
+			a.adbRecovered = true
+			a.emptyScans = 0
+		}
 		a.mu.Unlock()
+
+		if needRecover {
+			a.log.Warnf("连续 3 次未发现任何设备，重启 adb server 以恢复 mDNS 发现")
+			if err := discovery.RestartADB(a.paths.Adb, 8*time.Second); err != nil {
+				a.log.Errorf("重启 adb server 失败: %v", err)
+			} else {
+				a.log.Infof("adb server 已重启，重新扫描设备")
+			}
+			time.Sleep(1 * time.Second)
+			continue
+		}
+
 		select {
 		case <-a.quit:
 			return
@@ -253,6 +272,22 @@ func (a *App) scanOnce() error {
 		a.log.Warnf("mDNS 扫描失败: %v", err)
 	}
 	adbDevs, _ := discovery.Devices(a.paths.Adb, 4*time.Second)
+
+	hasTCPIP := false
+	for _, d := range adbDevs {
+		if d.State == "device" && strings.Contains(d.Serial, ":") {
+			hasTCPIP = true
+			break
+		}
+	}
+	a.mu.Lock()
+	if len(services) == 0 && !hasTCPIP {
+		a.emptyScans++
+	} else {
+		a.emptyScans = 0
+		a.adbRecovered = false
+	}
+	a.mu.Unlock()
 
 	// Group mDNS services by serial prefix, with IP as fallback.
 	type entry struct {

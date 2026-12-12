@@ -157,3 +157,19 @@ func Shell(adb, serial string, timeout time.Duration, args ...string) string {
 	out, _ := run(adb, timeout, full...)
 	return out
 }
+
+// RestartADB recreates the adb server. After a PC reboot the server can start
+// before Wi-Fi is ready, leaving the mDNS discovery daemon bound to no active
+// interface; restarting it restores discovery.
+func RestartADB(adb string, timeout time.Duration) error {
+	kill := exec.Command(adb, "kill-server")
+	winutil.Hide(kill)
+	_ = kill.Run()
+	time.Sleep(500 * time.Millisecond)
+	out, err := run(adb, timeout, "start-server")
+	if err != nil {
+		return fmt.Errorf("start-server: %v %s", err, strings.TrimSpace(out))
+	}
+	time.Sleep(300 * time.Millisecond)
+	return nil
+}
